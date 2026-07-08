@@ -1,0 +1,8 @@
+mcp>=1.0
+pytest>=7.0
+# Optional, only needed for --backend ollama (requires a local Ollama server):
+# requests>=2.31
+# Optional, only needed to actually render the generated Manim scripts to video:
+# manim>=0.18
+# Optional, only needed for deploy/bedrock_agentcore_stub.py:
+# bedrock-agentcore
