@@ -1,4 +1,4 @@
-# manim-video-agent
+# Generating Manim scenes with an agent
 
 An MCP-powered agent that turns a plain-language topic prompt into a
 [Manim](https://www.manim.community/) explainer-video scene script,
@@ -50,34 +50,18 @@ takes inspiration from:
 
 ## How it works
 
-```mermaid
-flowchart LR
-    CLI[cli.py] -->|task prompt| Agent[agent/loop.py<br/>Agent]
-
-    Agent -->|"1. generate(plan_prompt, task)"| Backend[agent/llm_backend.py<br/>MockManimScriptBackend / OllamaBackend]
-    Backend -->|Manim script| Agent
-
-    Agent -->|"2. call_tool_sync('render_manim_scene', script)"| Client[mcp_client/client.py]
-    Client <-->|stdio subprocess| Server[mcp_server/server.py<br/>FastMCP tool]
-    Server -->|saves .py, renders if manim CLI present| Scenes[(scenes/*.py, media/)]
-    Server -->|status text| Client
-    Client -->|tool result| Agent
-
-    Agent -->|"3. generate(finalize_prompt, tool_result)"| Backend
-    Backend -->|summary text| Agent
-    Agent -->|AgentResult| CLI
-```
+![Generating Manim scenes with an agent · Architecture and data flow](docs/architecture.svg)
 
 ## Code map
 
 | Path | Responsibility |
 |---|---|
-| `agent/llm_backend.py` | `LLMBackend` protocol; `MockManimScriptBackend` (default, deterministic, offline); `OllamaBackend` (real local model via Ollama's HTTP API). |
-| `agent/loop.py` | `Agent`: the model-decides-what-to-do loop (plan -> tool call -> finalize), plus `AgentResult` with `total_tokens` / `latency_ms` / `get_summary()`. |
-| `mcp_server/server.py` | Real MCP server (FastMCP) exposing `render_manim_scene`: saves a scene script under `scenes/` and renders it with the `manim` CLI if installed. |
-| `mcp_client/client.py` | Spawns the server over stdio and adapts the async `mcp` client into synchronous `list_tools_sync()` / `call_tool_sync()`. |
-| `cli.py` | Wires a backend + the MCP-discovered tools into an `Agent` and runs it on a task from the command line. |
-| `deploy/bedrock_agentcore_stub.py` | Optional: wraps the same agent in a Bedrock AgentCore Runtime app with a single `@app.entrypoint`. Requires AWS credentials; not used by `cli.py`. |
+| [`agent/llm_backend.py`](agent/llm_backend.py) | `LLMBackend` protocol; `MockManimScriptBackend` (default, deterministic, offline); `OllamaBackend` (real local model via Ollama's HTTP API). |
+| [`agent/loop.py`](agent/loop.py) | `Agent`: the model-decides-what-to-do loop (plan -> tool call -> finalize), plus `AgentResult` with `total_tokens` / `latency_ms` / `get_summary()`. |
+| [`mcp_server/server.py`](mcp_server/server.py) | Real MCP server (FastMCP) exposing `render_manim_scene`: saves a scene script under `scenes/` and renders it with the `manim` CLI if installed. |
+| [`mcp_client/client.py`](mcp_client/client.py) | Spawns the server over stdio and adapts the async `mcp` client into synchronous `list_tools_sync()` / `call_tool_sync()`. |
+| [`cli.py`](cli.py) | Wires a backend + the MCP-discovered tools into an `Agent` and runs it on a task from the command line. |
+| [`deploy/bedrock_agentcore_stub.py`](deploy/bedrock_agentcore_stub.py) | Optional: wraps the same agent in a Bedrock AgentCore Runtime app with a single `@app.entrypoint`. Requires AWS credentials; not used by `cli.py`. |
 | `scenes/` | Where generated Manim scene scripts are written (git-ignored; `.gitkeep` only). |
 | `tests/` | The render tool's save/graceful-degradation behavior, the mock backend's script generation, and the agent loop's tool-call trace. |
 
